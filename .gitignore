@@ -1,0 +1,49 @@
+# ==================== 安全与密钥隔离（严禁提交） ====================
+agent_config.json
+.env
+.env.*
+*secret*.json
+*apikey*.json
+
+# ==================== 打包产物与大体积二进制 ====================
+dist/
+build/
+*.spec
+*.exe
+*.zip
+*.7z
+*.rar
+*.dll
+*.pyd
+EBWebView/
+01_双击启动_旧照片复原系统.bat
+
+# ==================== 运行日志与临时实验输出 ====================
+logs/
+results/
+*.log
+*.jsonl
+*.tmp
+*.pptx
+
+# ==================== Python / IDE 缓存 ====================
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# ==================== 外部参考/课程汇报脚本/历史原型 ====================
+旧照片复原/
+diag_dist/
+diag_build/
+build_algorithm_ppt.py
+build_phase1_ppt.py
+generate_ppt_figures.py
+app_gui.py
+verify_gui_capture.py
+run_preliminary_demo.py

@@ -1,0 +1,245 @@
+[
+  {
+    "name": "diagnose_image",
+    "description": "定量分析当前图像的退化特征（高斯噪声标准差、脉冲噪点比例、划痕占比、边缘清晰度、CIELAB色偏因子K与动态范围），输出结构化退化诊断JSON。",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "state_id": {
+          "type": "string",
+          "description": "待诊断的状态ID，省略则默认诊断当前最新状态"
+        }
+      }
+    }
+  },
+  {
+    "name": "denoise_amf",
+    "description": "手写向量化自适应中值滤波（AMF），专门用于第一阶段优先去除椒盐/灰尘脉冲噪点且不模糊边缘。",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "s_max": {
+          "type": "integer",
+          "enum": [
+            3,
+            5,
+            7
+          ],
+          "default": 5,
+          "description": "最大自适应滤波窗口尺寸"
+        }
+      }
+    }
+  },
+  {
+    "name": "detect_and_inpaint_scratches",
+    "description": "采用单线+欧氏距离局部宽度交叉线判据自动检出划痕并执行传统修复（细划痕/人像优先telea或ns；宽大背景折痕可选criminisi）。",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "sensitivity": {
+          "type": "number",
+          "minimum": 10,
+          "maximum": 85,
+          "default": 38,
+          "description": "划痕检测灵敏度(10~85)"
+        },
+        "allow_cross": {
+          "type": "boolean",
+          "default": true,
+          "description": "是否启用交叉线低实度判据"
+        },
+        "method": {
+          "type": "string",
+          "enum": [
+            "structure_aware",
+            "telea",
+            "ns",
+            "criminisi"
+          ],
+          "default": "structure_aware"
+        }
+      }
+    }
+  },
+  {
+    "name": "denoise_continuous",
+    "description": "去除连续高斯或胶片颗粒噪声，支持边缘保纹理非局部均值(nlm)、双边滤波(bilateral)与小波阈值(wavelet)。",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "method": {
+          "type": "string",
+          "enum": [
+            "nlm",
+            "bilateral",
+            "wavelet"
+          ],
+          "default": "nlm"
+        },
+        "strength": {
+          "type": "number",
+          "minimum": 2.0,
+          "maximum": 14.0,
+          "default": 5.5,
+          "description": "滤波强度h（推荐3.0~7.5，过高易油画涂抹）"
+        },
+        "detail_preserve": {
+          "type": "number",
+          "minimum": 0.0,
+          "maximum": 0.65,
+          "default": 0.4,
+          "description": "强边缘纹理残差回注比例（0.35~0.50可有效防涂抹）"
+        }
+      }
+    }
+  },
+  {
+    "name": "deblur_or_sharpen",
+    "description": "消除失焦模糊或增强轮廓锐度，支持Richardson-Lucy反卷积(rl)、频域维纳反卷积(wiener)与LAB非锐化掩蔽(usm)。",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "method": {
+          "type": "string",
+          "enum": [
+            "rl",
+            "wiener",
+            "usm"
+          ],
+          "default": "rl"
+        },
+        "sigma": {
+          "type": "number",
+          "minimum": 0.8,
+          "maximum": 2.8,
+          "default": 1.35,
+          "description": "估计模糊核标准差"
+        },
+        "num_iter": {
+          "type": "integer",
+          "minimum": 3,
+          "maximum": 12,
+          "default": 6,
+          "description": "R-L迭代次数（过高易产生振铃）"
+        },
+        "nsr": {
+          "type": "number",
+          "minimum": 0.004,
+          "maximum": 0.05,
+          "default": 0.015,
+          "description": "维纳滤波噪信比"
+        }
+      }
+    }
+  },
+  {
+    "name": "restore_color",
+    "description": "消除老照片氧化泛黄、褪色与暗角，支持混合自适应(hybrid)、灰度世界(gray_world)、多尺度Retinex(msrcr)与CIELAB-CLAHE(lab_clahe)。",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "method": {
+          "type": "string",
+          "enum": [
+            "hybrid",
+            "gray_world",
+            "msrcr",
+            "lab_clahe"
+          ],
+          "default": "hybrid"
+        },
+        "strength_pct": {
+          "type": "number",
+          "minimum": 20,
+          "maximum": 100,
+          "default": 85,
+          "description": "校色融合强度(20~100%，保留复古感可设40~65)"
+        }
+      }
+    }
+  },
+  {
+    "name": "enhance_multiscale_detail",
+    "description": "终末手写导向滤波多尺度细节精修（无光晕、无色溢），用于恢复去噪或校色后的砖瓦、毛发与五官清晰度。",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "fine_gain": {
+          "type": "number",
+          "minimum": 0.2,
+          "maximum": 1.9,
+          "default": 1.15,
+          "description": "细尺度纹理增益"
+        },
+        "mid_gain": {
+          "type": "number",
+          "minimum": 0.1,
+          "maximum": 0.75,
+          "default": 0.42,
+          "description": "中尺度立体微对比增益"
+        },
+        "noise_gate": {
+          "type": "number",
+          "minimum": 1.0,
+          "maximum": 6.0,
+          "default": 2.6,
+          "description": "平坦区噪声门限"
+        }
+      }
+    }
+  },
+  {
+    "name": "evaluate_state",
+    "description": "评估指定状态图像的全部全参考(PSNR/SSIM/MAE/MSE/ΔE2000)与无参考(抗噪清晰度/NSS自然度/色偏K)质量指标。",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "state_id": {
+          "type": "string"
+        }
+      }
+    }
+  },
+  {
+    "name": "inspect_artifacts",
+    "description": "传统定量伪影巡检器：对比初始图与当前图，自动检测是否存在油画涂抹/细节流失、反卷积振铃、残余划痕、色偏过矫与高光暗部截断，为反思回滚提供精确依据。",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "state_id": {
+          "type": "string"
+        }
+      }
+    }
+  },
+  {
+    "name": "rollback_checkpoint",
+    "description": "当评价反思智能体发现伪影或指标劣化时，安全回滚至历史任意 Checkpoint（如 ckpt_0, ckpt_2），以便重新调参或更换算法。",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "target_state_id": {
+          "type": "string",
+          "description": "目标历史状态ID"
+        }
+      },
+      "required": [
+        "target_state_id"
+      ]
+    }
+  },
+  {
+    "name": "semantic_local_inpaint",
+    "description": "可选 Stage 7：仅针对划痕交叉高损区或手涂局部掩膜（<8%面积）调用兼容图像编辑 API 补绘五官/精细纹理并泊松无缝融合，严格保留非掩膜区纯传统像素（默认关闭，需用户开启并配置视觉编辑 API）。",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "user_hint": {
+          "type": "string",
+          "description": "局部重绘引导描述（如：自然还原受损嘴唇与肤质细节）"
+        }
+      }
+    }
+  }
+]
